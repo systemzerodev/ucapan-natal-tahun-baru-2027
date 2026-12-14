@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Selamat Natal & Tahun baru 2027</title>
+
+    <!-- Google Fonts: Inter untuk teks modern &  playfair Display untuk judul elegant-->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:ital,wght@0,600;0,800;1,600&display=swap" rel="stylesheet">
+
+    <!-- Hubungkan ke file css eksternal (akan dibuat nanti) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- 1. Layar Pembuka (Gift Overlay) -->
+    <div id="gift-overlay" class="gift-overlay">
+        <div class="gift-container">
+            <!-- Label Pengirim & Sapaan Penerima -->
+            <p class="gift-sender">Hangat dari keluarga ❤️</p>
+            <h2 class="gift-intro">Ada bingkisan spesial <br><span id="gift-to">untukmu</span>...</h2>
+            
+            <!-- Kotak Kado 3D Interaktif -->
+            <div class="gift-box-wrapper" id="gift-click-area">
+                <div class="gift-box">
+                    <div class="gift-lid"></div>
+                    <div class="gift-body">
+                        <div class="gift-ribbon"></div>
+                        <div class="gift-tag">2027</div>
+                    </div>
+                </div>
+                <!-- Efek pendaran cahaya di bawah kado -->
+                <div class="gift-glow"></div>
+            </div>
+            
+            <!-- Tombol Aksi -->
+            <button id="btn-open-gift" class="btn-open">
+                Buka Bingkisan ✨
+            </button>
+            <p class="gift-hint">Ketuk kotak kado atau tombol di atas</p>
+        </div>
+    </div>
+
+    <!-- 2. Kanvas Animasi Latar (Salju & Kembang Api) -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- 3. Konten Utama Website -->
+    <main id="main-content" class="main-content hidden">
+        
+        <!-- Navigasi Atas: Pengganti Tema & Tombol Musik -->
+        <header class="top-bar">
+            <div class="theme-switcher">
+                <button id="btn-theme-xmas" class="theme-btn active" data-theme="christmas">
+                    🎄 Natal
+                </button>
+                <button id="btn-theme-ny" class="theme-btn" data-theme="newyear">
+                    🎆 Tahun Baru
+                </button>
+            </div>
+            
+            <button id="btn-music" class="music-btn" aria-label="Putar atau jeda musik">
+                🔇 Musik
+            </button>
+        </header>
+
+        <!-- 4. Kartu Ucapan Utama -->
+        <section class="card greeting-card">
+            <span id="season-badge" class="badge">✨ Edisi Spesial 2026 - 2027</span>
+            <h1 id="greeting-title" class="greeting-title">
+                Selamat Natal & Tahun Baru, <span id="recipient-name">Sahabat</span>!
+            </h1>
+            <p id="greeting-message" class="greeting-text">
+                Semoga damai Natal menghangatkan hati dan tahun 2027 membawa kesehatan, kebahagiaan, serta langkah baru yang penuh harapan untuk kita semua.
+            </p>
+            <p class="greeting-sign">— Dari Keluarga Kami</p>
+        </section>
+
+        <!-- 5. Kartu Hitung Mundur 2027 -->
+        <section class="card countdown-card">
+            <h2 id="countdown-heading" class="section-title">⏳ Menuju Tahun Baru 2027</h2>
+            
+            <div id="countdown-grid" class="countdown-grid">
+                <div class="time-box">
+                    <span id="cd-days" class="time-num">00</span>
+                    <span class="time-label">Hari</span>
+                </div>
+                <div class="time-box">
+                    <span id="cd-hours" class="time-num">00</span>
+                    <span class="time-label">Jam</span>
+                </div>
+                <div class="time-box">
+                    <span id="cd-minutes" class="time-num">00</span>
+                    <span class="time-label">Menit</span>
+                </div>
+                <div class="time-box">
+                    <span id="cd-seconds" class="time-num">00</span>
+                    <span class="time-label">Detik</span>
+                </div>
+            </div>
+
+            <div class="countdown-actions">
+                <button id="btn-simulate" class="btn-secondary">
+                    ⏱️ Simulasi 5 Detik Menuju 2027
+                </button>
+                <button id="btn-reset-cd" class="btn-secondary hidden">
+                    ↺ Kembali ke Hitung Mundur Asli
+                </button>
+            </div>
+        </section>
+
+        <!-- 6. Kartu Gosok Prediksi 2027 -->
+        <section class="card scratch-card">
+            <h2 class="section-title">✨ Kartu Gosok Prediksi 2027</h2>
+            <p class="section-desc">Usap kotak di bawah untuk mengintip keberuntunganmu tahun depan!</p>
+            
+            <div class="scratch-wrapper">
+                <div id="scratch-result" class="scratch-result">
+                    Tahun 2027 penuh rezeki tak terduga dan kesehatan prima!
+                </div>
+                <canvas id="scratch-canvas"></canvas>
+            </div>
+
+            <button id="btn-new-scratch" class="btn-secondary">
+                🔄 Acak Kartu Baru
+            </button>
+        </section>
+
+        <!-- 7. Dinding Harapan 2027 -->
+        <section class="card wish-card">
+            <h2 class="section-title">🌟 Dinding Harapan 2027</h2>
+            <p class="section-desc">Tinggalkan satu doa atau harapan singkat untuk tahun baru.</p>
+
+            <form id="wish-form" class="wish-form">
+                <input type="text" id="wish-name" placeholder="Namamu (opsional)" maxlength="25">
+                <input type="text" id="wish-text" placeholder="Tulis harapanmu di sini..." maxlength="100" required>
+                <button type="submit" class="btn-primary">✨ Gantungkan Harapan</button>
+            </form>
+
+            <div id="wish-list" class="wish-list"></div>
+        </section>
+
+        <!-- 8. Panel Pembuat Tautan Personal & Berbagi -->
+        <section class="card share-card">
+            <h2 class="section-title">🔗 Buat Tautan Khusus Keluarga</h2>
+            <p class="section-desc">Ketik nama penerima untuk membuat link ucapan personal.</p>
+
+            <div class="share-controls">
+                <input type="text" id="share-name-input" placeholder="Contoh: Bude Sari" maxlength="30">
+                <input type="text" id="share-url-preview" class="url-preview" readonly>
+            </div>
+
+            <div class="share-actions">
+                <button id="btn-copy-link" class="btn-secondary">📋 Salin Link</button>
+                <button id="btn-share-wa" class="btn-primary">💬 Kirim ke WhatsApp</button>
+            </div>
+            <p id="copy-feedback" class="copy-feedback"></p>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Sentuh layar di mana saja untuk menyalakan kembang api 🎆</p>
+            <p class="footer-credit">Dibuat dengan ❤️ untuk Natal & Tahun Baru 2027</p>
+        </footer>
+
+    </main>
+
+    <!-- Hubungkan ke file JavaScript (akan kita buat setelah CSS) -->
+    <script src="script.js"></script>
+</body>
+</html>
