@@ -5,6 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Selamat Natal & Tahun baru 2027</title>
 
+    <!-- Meta Tag Open Graph untuk Preview Link di Whatsapp & medsos -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="🎄🎆 Ucapan Spesial Natal & Tahun Baru 2027">
+    <meta property="og:description" content="Ada bingkisan kartu ucapan interaktif dan hitung mundur Tahun Baru 2027 spesial buatmu. Ketuk untuk membuka!">
+    <meta property="og:image" content="https://systemzerodev.github.io/ucapan-natal-tahun-baru-2027/assets/thumbnail.png">
+
     <!-- Google Fonts: Inter untuk teks modern &  playfair Display untuk judul elegant-->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +24,7 @@
     <div id="gift-overlay" class="gift-overlay">
         <div class="gift-container">
             <!-- Label Pengirim & Sapaan Penerima -->
-            <p class="gift-sender">Hangat dari keluarga ❤️</p>
+            <p class="gift-sender">Hangat dari <span id="gift-from">keluarga</span> ❤️</p>
             <h2 class="gift-intro">Ada bingkisan spesial <br><span id="gift-to">untukmu</span>...</h2>
             
             <!-- Kotak Kado 3D Interaktif -->
@@ -73,7 +79,7 @@
             <p id="greeting-message" class="greeting-text">
                 Semoga damai Natal menghangatkan hati dan tahun 2027 membawa kesehatan, kebahagiaan, serta langkah baru yang penuh harapan untuk kita semua.
             </p>
-            <p class="greeting-sign">— Dari Keluarga Kami</p>
+            <p class="greeting-sign">— Dari <span id="sender-name">Keluarga Kami</span></p>
         </section>
 
         <!-- 5. Kartu Hitung Mundur 2027 -->
@@ -146,10 +152,10 @@
             <p class="section-desc">Ketik nama penerima untuk membuat link ucapan personal.</p>
 
             <div class="share-controls">
-                <input type="text" id="share-name-input" placeholder="Contoh: Bude Sari" maxlength="30">
+                <input type="text" id="share-name-input" placeholder="Nama penerima (Contoh: Bude Sari)" maxlength="30">
+                <input type="text" id="share-sender-input" placeholder="Nama pengirim (Opsional, misal: Budi)" maxlength="30">
                 <input type="text" id="share-url-preview" class="url-preview" readonly>
             </div>
-
             <div class="share-actions">
                 <button id="btn-copy-link" class="btn-secondary">📋 Salin Link</button>
                 <button id="btn-share-wa" class="btn-primary">💬 Kirim ke WhatsApp</button>

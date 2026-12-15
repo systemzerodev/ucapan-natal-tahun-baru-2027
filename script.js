@@ -5,15 +5,24 @@ const btnOpenGift = document.getElementById('btn-open-gift');
 const mainContent = document.getElementById('main-content');
 const giftTo = document.getElementById('gift-to');
 const recipientName = document.getElementById('recipient-name');
+const giftFrom = document.getElementById('gift-from');
+const senderName = document.getElementById('sender-name');
 
-// 2. Cek Parameter Nama di URL (?untuk=Nama)
+// 2. Cek Parameter Nama di URL (?untuk=Nama&dari=Pengirim)
 const urlParams = new URLSearchParams(window.location.search);
 const customName = urlParams.get('untuk');
+const customSender = urlParams.get('dari');
 
 if (customName && customName.trim() !== '') {
     const cleanName = customName.trim();
     giftTo.textContent = `untuk ${cleanName}`;
     recipientName.textContent = cleanName;
+}
+
+if (customSender && customSender.trim() !== '') {
+    const cleanSender = customSender.trim();
+    giftFrom.textContent = cleanSender;
+    senderName.textContent = cleanSender;
 }
 
 // 3. Fungsi Membuka Kotak Kado
@@ -283,6 +292,7 @@ renderWishes();
 
 // 9. Pembuat Tautan Personal & Berbagi ke WhatsApp
 const shareNameInput = document.getElementById('share-name-input');
+const shareSenderInput = document.getElementById('share-sender-input');
 const shareUrlPreview = document.getElementById('share-url-preview');
 const btnCopyLink = document.getElementById('btn-copy-link');
 const btnShareWa = document.getElementById('btn-share-wa');
@@ -290,15 +300,19 @@ const copyFeedback = document.getElementById('copy-feedback');
 
 function updateShareUrl() {
     const baseUrl = window.location.origin + window.location.pathname;
+    const params = new URLSearchParams();
     const targetName = shareNameInput.value.trim();
-    if (targetName !== '') {
-        shareUrlPreview.value = `${baseUrl}?untuk=${encodeURIComponent(targetName)}`;
-    } else {
-        shareUrlPreview.value = baseUrl;
-    }
+    const sender = shareSenderInput.value.trim();
+
+    if (targetName !== '') params.set('untuk', targetName);
+    if (sender !== '') params.set('dari', sender);
+
+    const queryString = params.toString();
+    shareUrlPreview.value = queryString ? `${baseUrl}?${queryString}` : baseUrl;
 }
 
 shareNameInput.addEventListener('input', updateShareUrl);
+shareSenderInput.addEventListener('input', updateShareUrl);
 updateShareUrl();
 
 btnCopyLink.addEventListener('click', () => {
@@ -310,10 +324,10 @@ btnCopyLink.addEventListener('click', () => {
 
 btnShareWa.addEventListener('click', () => {
     const targetName = shareNameInput.value.trim();
-    const greetingIntro = targetName
-        ? `Halo ${targetName}! Ada kartu ucapan Natal & Tahun Baru 2027 spesial buatmu ✨`
-        : 'Ada kartu ucapan Natal & Tahun Baru 2027 spesial buatmu ✨';
-    const message = `${greetingIntro}\n\nBuka bingkisannya di sini:\n${shareUrlPreview.value}`;
+    const sender = shareSenderInput.value.trim();
+    const sapaan = targetName ? `Halo ${targetName}! ` : '';
+    const dariTeks = sender ? ` dari ${sender}` : '';
+    const message = `${sapaan}Ada kartu ucapan Natal & Tahun Baru 2027 spesial${dariTeks} buatmu ✨\n\nBuka bingkisannya di sini:\n${shareUrlPreview.value}`;
     const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(waUrl, '_blank');
 });
