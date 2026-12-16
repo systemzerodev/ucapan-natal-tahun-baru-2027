@@ -1,3 +1,28 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+    getFirestore,
+    collection,
+    addDoc,
+    query,
+    orderBy,
+    limit,
+    onSnapshot,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+    apiKey: "AIzaSyDOgyxSgD3ZZEE2gf4uhPCt4LV9-4jdFfU",
+    authDomain: "ucapan-2027.firebaseapp.com",
+    projectId: "ucapan-2027",
+    storageBucket: "ucapan-2027.firebasestorage.app",
+    messagingSenderId: "406650241260",
+    appId: "1:406650241260:web:598dcc98c713a0005e25c9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const wishesCollection = collection(db, "wishes_2027");
+
 // 1. Ambil Elemen Pembuka & Personalisasi
 const giftOverlay = document.getElementById('gift-overlay');
 const giftClickArea = document.getElementById('gift-click-area');
@@ -244,22 +269,43 @@ btnNewScratch.addEventListener('click', pickNewPrediction);
 
 pickNewPrediction();
 
-// 8. Dinding Harapan 2027 (LocalStorage)
+// 8. Dinding Harapan 2027 (Firebase Firestore + Keamanan)
 const wishForm = document.getElementById('wish-form');
 const wishNameInput = document.getElementById('wish-name');
 const wishTextInput = document.getElementById('wish-text');
 const wishList = document.getElementById('wish-list');
+
+const wishFeedback = document.createElement('p');
+wishFeedback.className = 'copy-feedback';
+wishForm.insertAdjacentElement('afterend', wishFeedback);
 
 const defaultWishes = [
     { name: 'Keluarga', text: 'Semoga kita semua selalu sehat, rukun, dan diberkati di tahun 2027!' },
     { name: 'Sahabat', text: 'Semoga segala rencana baik tahun depan dimudahkan jalannya.' }
 ];
 
-let wishes = JSON.parse(localStorage.getItem('wishes_2027')) || defaultWishes;
+const kataTerlarang = [
+    'anjing', 'babi', 'bangsat', 'kontol', 'memek', 'ngentot',
+    'tolol', 'goblok', 'idiot', 'fuck', 'shit', 'bitch', 'judi', 'slot'
+];
 
-function renderWishes() {
+function mengandungKataKasar(teks) {
+    const teksKecil = teks.toLowerCase();
+    return kataTerlarang.some((kata) => teksKecil.includes(kata));
+}
+
+function tampilkanInfoHarapan(pesan) {
+    wishFeedback.textContent = pesan;
+    setTimeout(() => {
+        if (wishFeedback.textContent === pesan) {
+            wishFeedback.textContent = '';
+        }
+    }, 3500);
+}
+
+function renderWishes(daftarHarapan) {
     wishList.innerHTML = '';
-    wishes.forEach((item) => {
+    daftarHarapan.forEach((item) => {
         const div = document.createElement('div');
         div.className = 'wish-item';
 
@@ -275,6 +321,61 @@ function renderWishes() {
         wishList.appendChild(div);
     });
 }
+
+const wishesQuery = query(wishesCollection, orderBy('createdAt', 'desc'), limit(30));
+
+onSnapshot(wishesQuery, (snapshot) => {
+    if (snapshot.empty) {
+        renderWishes(defaultWishes);
+        return;
+    }
+    const liveWishes = [];
+    snapshot.forEach((doc) => {
+        liveWishes.push(doc.data());
+    });
+    renderWishes(liveWishes);
+}, () => {
+    renderWishes(defaultWishes);
+});
+
+wishForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const authorName = wishNameInput.value.trim() || 'Pengunjung';
+    const messageText = wishTextInput.value.trim();
+    if (!messageText) return;
+
+    if (mengandungKataKasar(authorName) || mengandungKataKasar(messageText)) {
+        tampilkanInfoHarapan('⚠️ Harapanmu mengandung kata yang kurang pantas. Yuk ganti dulu!');
+        return;
+    }
+
+    const jedaMs = 15000;
+    const terakhirKirim = Number(localStorage.getItem('last_wish_time') || 0);
+    const sisaWaktu = Math.ceil((jedaMs - (Date.now() - terakhirKirim)) / 1000);
+
+    if (sisaWaktu > 0) {
+        tampilkanInfoHarapan(`⏳ Tunggu ${sisaWaktu} detik lagi sebelum mengirim harapan baru.`);
+        return;
+    }
+
+    const submitBtn = wishForm.querySelector('button[type="submit"]');
+    submitBtn.disabled = true;
+
+    try {
+        await addDoc(wishesCollection, {
+            name: authorName,
+            text: messageText,
+            createdAt: serverTimestamp()
+        });
+        localStorage.setItem('last_wish_time', String(Date.now()));
+        wishTextInput.value = '';
+        tampilkanInfoHarapan('✨ Harapanmu berhasil digantung secara online!');
+    } catch (error) {
+        tampilkanInfoHarapan('❌ Gagal mengirim harapan. Coba periksa koneksi internetmu.');
+    } finally {
+        submitBtn.disabled = false;
+    }
+});
 
 wishForm.addEventListener('submit', (e) => {
     e.preventDefault();
