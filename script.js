@@ -90,46 +90,119 @@ if (today.getMonth() === 11 && today.getDate() >= 26) {
     setTheme('newyear');
 }
 
-btnThemeXmas.addEventListener('click', () => setTheme('christmas'));
-btnThemeNy.addEventListener('click', () => setTheme('newyear'));
+btnThemeXmas.addEventListener('click', () => {
+    setTheme('christmas');
+    restartMusicIfPlaying();
+});
+btnThemeNy.addEventListener('click', () => {
+    setTheme('newyear');
+    restartMusicIfPlaying();
+});
 
-// 5. Musik Latar Lembut (Web Audio API)
+// 5. Musik Latar Lembut Dua Tema (Web Audio API)
 const btnMusic = document.getElementById('btn-music');
 let audioCtx = null;
-let musicInterval = null;
+let musicTimer = null;
 let isPlaying = false;
-const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 783.99];
 let noteIndex = 0;
+let lastTheme = currentTheme;
 
-function playTone(freq) {
+// Kamus frekuensi nada (R = istirahat / jeda)
+const N = {
+    G4: 392.00, A4: 440.00,
+    C5: 523.25, D5: 587.33, E5: 659.25,
+    F5: 698.46, G5: 783.99, A5: 880.00,
+    R: 0
+};
+
+// Pasangan [nada, durasi dalam milidetik]
+const melodies = {
+    // Jingle Bells (Natal)
+    christmas: [
+        [N.E5, 420], [N.E5, 420], [N.E5, 840],
+        [N.E5, 420], [N.E5, 420], [N.E5, 840],
+        [N.E5, 420], [N.G5, 420], [N.C5, 630], [N.D5, 210], [N.E5, 1260], [N.R, 420],
+        [N.F5, 420], [N.F5, 420], [N.F5, 630], [N.F5, 210],
+        [N.F5, 420], [N.E5, 420], [N.E5, 420], [N.E5, 210], [N.E5, 210],
+        [N.G5, 420], [N.G5, 420], [N.F5, 420], [N.D5, 420], [N.C5, 1260], [N.R, 420]
+    ],
+    // Auld Lang Syne (Tahun Baru 2027)
+    newyear: [
+        [N.G4, 480],
+        [N.C5, 720], [N.C5, 240], [N.C5, 480], [N.E5, 480],
+        [N.D5, 720], [N.C5, 240], [N.D5, 480], [N.E5, 480],
+        [N.C5, 720], [N.C5, 240], [N.E5, 480], [N.G5, 480],
+        [N.A5, 1440], [N.A5, 480],
+        [N.G5, 720], [N.E5, 240], [N.E5, 480], [N.C5, 480],
+        [N.D5, 720], [N.C5, 240], [N.D5, 480], [N.E5, 240], [N.D5, 240],
+        [N.C5, 720], [N.A4, 240], [N.A4, 480], [N.G4, 480],
+        [N.C5, 1440], [N.R, 480]
+    ]
+};
+
+function playTone(freq, durationMs) {
     if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
+    const releaseSec = Math.max(0.45, (durationMs / 1000) * 1.15);
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
     osc.frequency.value = freq;
     gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.8);
+    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + releaseSec);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start();
-    osc.stop(audioCtx.currentTime + 0.8);
+    osc.stop(audioCtx.currentTime + releaseSec);
+}
+
+function playNextNote() {
+    if (!isPlaying) return;
+
+    if (currentTheme !== lastTheme) {
+        lastTheme = currentTheme;
+        noteIndex = 0;
+    }
+
+    const activeMelody = melodies[currentTheme];
+    const [freq, duration] = activeMelody[noteIndex];
+
+    if (freq > 0) {
+        playTone(freq, duration);
+    }
+
+    noteIndex = (noteIndex + 1) % activeMelody.length;
+    musicTimer = setTimeout(playNextNote, duration);
+}
+
+function restartMusicIfPlaying() {
+    if (!isPlaying) return;
+    clearTimeout(musicTimer);
+    lastTheme = currentTheme;
+    noteIndex = 0;
+    playNextNote();
 }
 
 btnMusic.addEventListener('click', () => {
     if (isPlaying) {
-        clearInterval(musicInterval);
+        clearTimeout(musicTimer);
         isPlaying = false;
         btnMusic.textContent = '🔇 Musik';
     } else {
+        if (!audioCtx) {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+        }
         isPlaying = true;
         btnMusic.textContent = '🔊 Musik';
-        playTone(notes[noteIndex]);
-        musicInterval = setInterval(() => {
-            noteIndex = (noteIndex + 1) % notes.length;
-            playTone(notes[noteIndex]);
-        }, 650);
+        if (currentTheme !== lastTheme) {
+            lastTheme = currentTheme;
+            noteIndex = 0;
+        }
+        playNextNote();
     }
 });
 
@@ -376,20 +449,6 @@ wishForm.addEventListener('submit', async (e) => {
         submitBtn.disabled = false;
     }
 });
-
-wishForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const authorName = wishNameInput.value.trim() || 'Pengunjung';
-    const messageText = wishTextInput.value.trim();
-    if (!messageText) return;
-
-    wishes.unshift({ name: authorName, text: messageText });
-    localStorage.setItem('wishes_2027', JSON.stringify(wishes));
-    renderWishes();
-    wishTextInput.value = '';
-});
-
-renderWishes();
 
 // 9. Pembuat Tautan Personal & Berbagi ke WhatsApp
 const shareNameInput = document.getElementById('share-name-input');
