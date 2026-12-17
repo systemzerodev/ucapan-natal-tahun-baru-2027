@@ -32,22 +32,28 @@ const giftTo = document.getElementById('gift-to');
 const recipientName = document.getElementById('recipient-name');
 const giftFrom = document.getElementById('gift-from');
 const senderName = document.getElementById('sender-name');
+const greetingMessage = document.getElementById('greeting-message');
 
-// 2. Cek Parameter Nama di URL (?untuk=Nama&dari=Pengirim)
+// 2. Cek Parameter di URL (?untuk=Nama&dari=Pengirim&pesan=Kalimat)
 const urlParams = new URLSearchParams(window.location.search);
 const customName = urlParams.get('untuk');
 const customSender = urlParams.get('dari');
+const customMessage = urlParams.get('pesan');
 
 if (customName && customName.trim() !== '') {
-    const cleanName = customName.trim();
+    const cleanName = customName.trim().slice(0, 30);
     giftTo.textContent = `untuk ${cleanName}`;
     recipientName.textContent = cleanName;
 }
 
 if (customSender && customSender.trim() !== '') {
-    const cleanSender = customSender.trim();
+    const cleanSender = customSender.trim().slice(0, 30);
     giftFrom.textContent = cleanSender;
     senderName.textContent = cleanSender;
+}
+
+if (customMessage && customMessage.trim() !== '') {
+    greetingMessage.textContent = customMessage.trim().slice(0, 160);
 }
 
 // 3. Fungsi Membuka Kotak Kado
@@ -453,6 +459,7 @@ wishForm.addEventListener('submit', async (e) => {
 // 9. Pembuat Tautan Personal & Berbagi ke WhatsApp
 const shareNameInput = document.getElementById('share-name-input');
 const shareSenderInput = document.getElementById('share-sender-input');
+const shareMessageInput = document.getElementById('share-message-input');
 const shareUrlPreview = document.getElementById('share-url-preview');
 const btnCopyLink = document.getElementById('btn-copy-link');
 const btnShareWa = document.getElementById('btn-share-wa');
@@ -463,9 +470,11 @@ function updateShareUrl() {
     const params = new URLSearchParams();
     const targetName = shareNameInput.value.trim();
     const sender = shareSenderInput.value.trim();
+    const customMsg = shareMessageInput.value.trim();
 
     if (targetName !== '') params.set('untuk', targetName);
     if (sender !== '') params.set('dari', sender);
+    if (customMsg !== '') params.set('pesan', customMsg);
 
     const queryString = params.toString();
     shareUrlPreview.value = queryString ? `${baseUrl}?${queryString}` : baseUrl;
@@ -473,6 +482,7 @@ function updateShareUrl() {
 
 shareNameInput.addEventListener('input', updateShareUrl);
 shareSenderInput.addEventListener('input', updateShareUrl);
+shareMessageInput.addEventListener('input', updateShareUrl);
 updateShareUrl();
 
 btnCopyLink.addEventListener('click', () => {
