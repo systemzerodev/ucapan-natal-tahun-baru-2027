@@ -348,6 +348,135 @@ btnNewScratch.addEventListener('click', pickNewPrediction);
 
 pickNewPrediction();
 
+// Simpan Kartu Prediksi Jadi Gambar PNG
+const btnSaveCard = document.getElementById('btn-save-card');
+
+function wrapCardText(ctx, text, maxWidth) {
+    const words = text.split(' ');
+    const lines = [];
+    let currentLine = '';
+
+    words.forEach((word) => {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(testLine).width > maxWidth && currentLine) {
+            lines.push(currentLine);
+            currentLine = word;
+        } else {
+            currentLine = testLine;
+        }
+    });
+
+    if (currentLine) lines.push(currentLine);
+    return lines;
+}
+
+btnSaveCard.addEventListener('click', async () => {
+    if (document.fonts) {
+        await document.fonts.ready;
+    }
+
+    const size = 1080;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const isNewYear = currentTheme === 'newyear';
+
+    // Latar belakang gradien sesuai tema aktif
+    const bg = ctx.createLinearGradient(0, 0, size, size);
+    if (isNewYear) {
+        bg.addColorStop(0, '#0f172a');
+        bg.addColorStop(1, '#1e1b4b');
+    } else {
+        bg.addColorStop(0, '#113328');
+        bg.addColorStop(1, '#1f1218');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, size, size);
+
+    // Taburan bintang dekoratif
+    for (let i = 0; i < 45; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const r = Math.random() * 2.5 + 1;
+        ctx.fillStyle = i % 3 === 0 ? 'rgba(251, 191, 36, 0.45)' : 'rgba(255, 255, 255, 0.35)';
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Bingkai ganda
+    ctx.strokeStyle = isNewYear ? 'rgba(251, 191, 36, 0.7)' : 'rgba(245, 197, 66, 0.7)';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(56, 56, size - 112, size - 112);
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(76, 76, size - 152, size - 152);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    // Label atas
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '600 28px Inter, sans-serif';
+    ctx.fillText(
+        isNewYear ? '✨ KARTU PREDIKSI TAHUN BARU 2027 ✨' : '🎄 KARTU PREDIKSI NATAL & 2027 ✨',
+        size / 2,
+        180
+    );
+
+    // Nama penerima
+    const namaPenerima = recipientName.textContent.trim() || 'Sahabat';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '400 32px Inter, sans-serif';
+    ctx.fillText(`Untuk ${namaPenerima}`, size / 2, 270);
+
+    // Garis pemisah tipis
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(size / 2 - 110, 330);
+    ctx.lineTo(size / 2 + 110, 330);
+    ctx.stroke();
+
+    // Teks prediksi di tengah kartu
+    const teksPrediksi = scratchResult.textContent.trim();
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '800 54px "Playfair Display", Georgia, serif';
+    const lines = wrapCardText(ctx, teksPrediksi, size - 240);
+    const lineHeight = 76;
+    const startY = size / 2 - ((lines.length - 1) * lineHeight) / 2 + 20;
+
+    lines.forEach((line, index) => {
+        ctx.fillText(line, size / 2, startY + index * lineHeight);
+    });
+
+    // Tanda pengirim di bawah
+    const namaPengirim = senderName.textContent.trim() || 'Keluarga Kami';
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '600 30px Inter, sans-serif';
+    ctx.fillText(`— Dari ${namaPengirim}`, size / 2, size - 190);
+
+    ctx.fillStyle = 'rgba(248, 250, 252, 0.6)';
+    ctx.font = '400 22px Inter, sans-serif';
+    ctx.fillText('Selamat Natal & Tahun Baru 2027', size / 2, size - 135);
+
+    // Download hasil gambar PNG
+    const link = document.createElement('a');
+    link.download = 'prediksi-2027.png';
+    link.href = canvas.toDataURL('image/png');
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    btnSaveCard.textContent = '✅ Gambar Tersimpan!';
+    setTimeout(() => {
+        btnSaveCard.textContent = '💾 Simpan Jadi Gambar';
+    }, 2200);
+});
+
 // 8. Dinding Harapan 2027 (Firebase Firestore + Keamanan)
 const wishForm = document.getElementById('wish-form');
 const wishNameInput = document.getElementById('wish-name');
