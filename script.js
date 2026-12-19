@@ -58,12 +58,14 @@ if (customMessage && customMessage.trim() !== '') {
 
 // 3. Fungsi Membuka Kotak Kado
 function openGift() {
+    if (giftOverlay.classList.contains('opened')) return;
     giftOverlay.classList.add('opened');
     mainContent.classList.remove('hidden');
 
     if (typeof resizeScratchCanvas === 'function') {
         resizeScratchCanvas();
     }
+    startMusic();
 }
 
 giftClickArea.addEventListener('click', openGift);
@@ -190,25 +192,30 @@ function restartMusicIfPlaying() {
     playNextNote();
 }
 
+function startMusic() {
+    if (isPlaying) return;
+    if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+    isPlaying = true;
+    btnMusic.textContent = '🔊 Musik';
+    if (currentTheme !== lastTheme) {
+        lastTheme = currentTheme;
+        noteIndex = 0;
+    }
+    playNextNote();
+}
+
 btnMusic.addEventListener('click', () => {
     if (isPlaying) {
         clearTimeout(musicTimer);
         isPlaying = false;
         btnMusic.textContent = '🔇 Musik';
     } else {
-        if (!audioCtx) {
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        }
-        if (audioCtx.state === 'suspended') {
-            audioCtx.resume();
-        }
-        isPlaying = true;
-        btnMusic.textContent = '🔊 Musik';
-        if (currentTheme !== lastTheme) {
-            lastTheme = currentTheme;
-            noteIndex = 0;
-        }
-        playNextNote();
+        startMusic();
     }
 });
 
@@ -294,14 +301,18 @@ const predictions = [
 
 const scratchResult = document.getElementById('scratch-result');
 const scratchCanvas = document.getElementById('scratch-canvas');
-const scratchCtx = scratchCanvas.getContext('2d');
+const scratchCtx = scratchCanvas.getContext('2d', { willReadFrequently: true });
 const btnNewScratch = document.getElementById('btn-new-scratch');
 let isScratching = false;
+let scratchCleared = false;
+let scratchMoveCount = 0;
 
 function resizeScratchCanvas() {
     const rect = scratchCanvas.parentElement.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
 
+    scratchCleared = false;
+    scratchMoveCount = 0;
     scratchCanvas.width = rect.width;
     scratchCanvas.height = rect.height;
 
@@ -319,6 +330,33 @@ function resizeScratchCanvas() {
     scratchCtx.fillText('✨ Usap di sini untuk mengintip ✨', rect.width / 2, rect.height / 2);
 }
 
+function checkScratchProgress() {
+    if (scratchCleared || scratchCanvas.width === 0 || scratchCanvas.height === 0) return;
+
+    const imageData = scratchCtx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height).data;
+    let transparentCount = 0;
+    let totalSamples = 0;
+
+    for (let i = 3; i < imageData.length; i += 64) {
+        totalSamples++;
+        if (imageData[i] < 128) transparentCount++;
+    }
+
+    if (totalSamples > 0 && transparentCount / totalSamples >= 0.45) {
+        scratchCleared = true;
+        scratchCtx.clearRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+
+        if (typeof createFirework === 'function') {
+            const rect = scratchCanvas.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            createFirework(centerX - 60, centerY - 10);
+            setTimeout(() => createFirework(centerX + 60, centerY - 20), 180);
+            setTimeout(() => createFirework(centerX, centerY - 40), 340);
+        }
+    }
+}
+
 function pickNewPrediction() {
     const randomIndex = Math.floor(Math.random() * predictions.length);
     scratchResult.textContent = predictions[randomIndex];
@@ -326,7 +364,7 @@ function pickNewPrediction() {
 }
 
 function scratchAt(e) {
-    if (!isScratching) return;
+    if (!isScratching || scratchCleared) return;
     const rect = scratchCanvas.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -335,6 +373,11 @@ function scratchAt(e) {
     scratchCtx.beginPath();
     scratchCtx.arc(x, y, 22, 0, Math.PI * 2);
     scratchCtx.fill();
+
+    scratchMoveCount++;
+    if (scratchMoveCount % 6 === 0) {
+        checkScratchProgress();
+    }
 }
 
 scratchCanvas.addEventListener('pointerdown', (e) => {
@@ -342,7 +385,13 @@ scratchCanvas.addEventListener('pointerdown', (e) => {
     scratchAt(e);
 });
 scratchCanvas.addEventListener('pointermove', scratchAt);
-window.addEventListener('pointerup', () => { isScratching = false; });
+window.addEventListener('pointerup', () => {
+    if (isScratching) {
+        isScratching = false;
+        checkScratchProgress();
+    }
+});
+window.addEventListener('pointercancel', () => { isScratching = false; });
 window.addEventListener('resize', resizeScratchCanvas);
 btnNewScratch.addEventListener('click', pickNewPrediction);
 
@@ -463,18 +512,47 @@ btnSaveCard.addEventListener('click', async () => {
     ctx.font = '400 22px Inter, sans-serif';
     ctx.fillText('Selamat Natal & Tahun Baru 2027', size / 2, size - 135);
 
-    // Download hasil gambar PNG
-    const link = document.createElement('a');
-    link.download = 'prediksi-2027.png';
-    link.href = canvas.toDataURL('image/png');
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
+    // Bagikan langsung di HP atau unduh PNG
+    const resetLabel = () => {
+        setTimeout(() => {
+            btnSaveCard.textContent = '💾 Simpan Jadi Gambar';
+        }, 2200);
+    };
 
-    btnSaveCard.textContent = '✅ Gambar Tersimpan!';
-    setTimeout(() => {
-        btnSaveCard.textContent = '💾 Simpan Jadi Gambar';
-    }, 2200);
+    const downloadPng = (blob) => {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.download = 'prediksi-2027.png';
+        link.href = url;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        btnSaveCard.textContent = '✅ Gambar Tersimpan!';
+        resetLabel();
+    };
+
+    canvas.toBlob(async (blob) => {
+        if (!blob) return;
+
+        const file = new File([blob], 'prediksi-2027.png', { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({
+                    files: [file],
+                    title: 'Kartu Prediksi 2027',
+                    text: 'Ini prediksi tahun 2027 punyaku ✨'
+                });
+                btnSaveCard.textContent = '✅ Siap Dibagikan!';
+                resetLabel();
+                return;
+            } catch (err) {
+                if (err.name === 'AbortError') return;
+            }
+        }
+
+        downloadPng(blob);
+    }, 'image/png');
 });
 
 // 8. Dinding Harapan 2027 (Firebase Firestore + Keamanan)
@@ -511,6 +589,16 @@ function tampilkanInfoHarapan(pesan) {
     }, 3500);
 }
 
+function formatWishDate(createdAt) {
+    if (createdAt === null) return 'Baru saja';
+    if (!createdAt || typeof createdAt.toDate !== 'function') return '';
+    return createdAt.toDate().toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+    });
+}
+
 function renderWishes(daftarHarapan) {
     wishList.innerHTML = '';
     daftarHarapan.forEach((item) => {
@@ -521,6 +609,16 @@ function renderWishes(daftarHarapan) {
         author.className = 'wish-author';
         author.textContent = item.name;
 
+        const dateLabel = formatWishDate(item.createdAt);
+        if (dateLabel) {
+            const timeSpan = document.createElement('span');
+            timeSpan.textContent = ` · ${dateLabel}`;
+            timeSpan.style.fontWeight = '400';
+            timeSpan.style.opacity = '0.7';
+            timeSpan.style.fontSize = '0.85em';
+            author.appendChild(timeSpan);
+        }
+
         const message = document.createElement('div');
         message.textContent = item.text;
 
@@ -529,6 +627,8 @@ function renderWishes(daftarHarapan) {
         wishList.appendChild(div);
     });
 }
+
+wishList.innerHTML = '<div class="wish-item" style="opacity: 0.7;">⏳ Memuat harapan terbaru...</div>';
 
 const wishesQuery = query(wishesCollection, orderBy('createdAt', 'desc'), limit(30));
 
@@ -614,11 +714,45 @@ shareSenderInput.addEventListener('input', updateShareUrl);
 shareMessageInput.addEventListener('input', updateShareUrl);
 updateShareUrl();
 
-btnCopyLink.addEventListener('click', () => {
-    navigator.clipboard.writeText(shareUrlPreview.value).then(() => {
+function fallbackCopyLink(text) {
+    const tempInput = document.createElement('textarea');
+    tempInput.value = text;
+    tempInput.style.position = 'fixed';
+    tempInput.style.opacity = '0';
+    document.body.appendChild(tempInput);
+    tempInput.focus();
+    tempInput.select();
+
+    let copied = false;
+    try {
+        copied = document.execCommand('copy');
+    } catch (err) {
+        copied = false;
+    }
+    tempInput.remove();
+
+    if (copied) {
         copyFeedback.textContent = '✅ Tautan berhasil disalin! Siap ditempel ke chat.';
-        setTimeout(() => { copyFeedback.textContent = ''; }, 3000);
-    });
+    } else {
+        shareUrlPreview.focus();
+        shareUrlPreview.select();
+        copyFeedback.textContent = 'ℹ️ Tahan kolom tautan di atas terus pilih Salin ya.';
+    }
+    setTimeout(() => { copyFeedback.textContent = ''; }, 3500);
+}
+
+btnCopyLink.addEventListener('click', () => {
+    const linkText = shareUrlPreview.value;
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(linkText).then(() => {
+            copyFeedback.textContent = '✅ Tautan berhasil disalin! Siap ditempel ke chat.';
+            setTimeout(() => { copyFeedback.textContent = ''; }, 3000);
+        }).catch(() => {
+            fallbackCopyLink(linkText);
+        });
+    } else {
+        fallbackCopyLink(linkText);
+    }
 });
 
 btnShareWa.addEventListener('click', () => {
